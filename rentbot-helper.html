@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <!-- The newest rentbot-helper.user.js @version: older scripts offer the update. -->
-<meta name="rentbot-helper-version" content="1.0.8">
-<title>RentBot form helper</title>
+<meta name="rentbot-helper-version" content="1.0.9">
+<title>RentMeIfYouCan form helper</title>
 <style>
   :root {
     --bg: #f4f6f5; --card: #fff; --text: #17201b; --muted: #5d6b63; --line: #dfe5e1;
@@ -66,7 +66,7 @@
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-// The RentBot form helper page. Modes (URL fragment, never sent to a server):
+// The form helper page. Modes (URL fragment, never sent to a server):
 //   #f=<answers>      from a "✍️ Fill in form" button: with the userscript, it
 //                     stores the answers and opens the form (the script does
 //                     that); without, this page offers the right browser or
@@ -97,31 +97,31 @@
       openForm: 'Formular ohne Helfer öffnen',
       yourself: 'selbst ausfüllen',
       tipTitle: 'Damit es jedes Mal klappt',
-      tipAndroid: 'Mach Firefox zu deinem Standardbrowser (Android-Einstellungen → Apps → Standard-Apps → Browser). Dann öffnet Telegram Links in Firefox, auch im eigenen Browser von Telegram, und der Helfer läuft dort. Klappt es trotzdem nicht: in Telegram unter Einstellungen → Chat-Einstellungen den „In-App-Browser“ ausschalten.',
+      tipAndroid: 'Mach Firefox zu deinem Standardbrowser (Android-Einstellungen → Apps → Standard-Apps → Browser). Dann nutzt auch der eingebaute Browser von Telegram Firefox, und der Helfer läuft dort. Klappt es trotzdem nicht: in Telegram unter Einstellungen → Chat-Einstellungen den „In-App-Browser“ ausschalten.',
       tipIOS: 'In Telegram: Einstellungen → Daten und Speicher (oder Chat-Einstellungen) → „Links öffnen in“ → Safari.',
       tipOther: 'Stell Telegram so ein, dass Links in deinem normalen Browser öffnen, nicht im Telegram-Browser.',
       install: 'Helfer installieren',
       badLink: 'Dieser Link ist unvollständig. Tippe in Telegram noch einmal auf den Button.',
       error: 'Der Helfer konnte die Antworten nicht lesen: ',
       testOk: '✅ Der Helfer funktioniert in diesem Browser',
-      testOkText: 'Ab jetzt füllt der Button „✍️ Formular ausfüllen“ die Formulare für dich aus. Du prüfst, löst das Captcha und sendest ab.',
+      testOkText: 'Ab jetzt füllt der Button „✍️ Formular ausfüllen“ die Formulare für dich aus. Du prüfst die Angaben, löst das Captcha, falls es eins gibt, und sendest ab.',
       back: 'Zurück zu Telegram',
-      backHint: 'Passiert nichts? Schreib dem Bot in Telegram: /start helper',
+      backHint: 'Passiert nichts? Schick dem Bot in Telegram diese Nachricht: /start helper',
       testNo: '❌ Der Helfer ist in diesem Browser nicht aktiv',
       testNoText: 'Wenn du ihn schon installiert hast, öffne diese Seite in dem Browser, in dem er installiert ist:',
       checkAgain: 'Nochmal prüfen',
-      installTitle: 'RentBot-Formular-Helfer',
-      installIntro: 'Der Helfer füllt Bewerbungsformulare (degewo, Gewobag, berlinovo, Stadt und Land, WBM, HOWOGE, GESOBAU) mit den Antworten aus deinem Profil aus. Du prüfst, löst das Captcha, wo es eins gibt, und sendest selbst ab. Einmal einrichten, etwa 2 Minuten.',
+      installTitle: 'RentMeIfYouCan-Formular-Helfer',
+      installIntro: 'Der Helfer füllt die Bewerbungsformulare aller Gesellschaften mit den Antworten aus deinem Bewerbungsprofil aus. Du prüfst die Angaben, löst das Captcha, falls es eins gibt, und sendest selbst ab. Einmal einrichten, etwa 2 Minuten.',
       installed: '✅ Der Helfer ist in diesem Browser installiert.',
       installBtn: '📲 Helfer installieren',
       reinstall: 'Neu installieren',
       updateTitle: (v) => `🆕 Neue Helfer-Version ${v}`,
-      updateText: (old) => `Installiert ist ${old}. Tippe auf „Aktualisieren“ und bestätige. Komm danach zurück, die Seite prüft es dann.`,
+      updateText: (old) => `Installiert ist ${old}. Tippe auf „Aktualisieren“ und bestätige. Komm danach hierher zurück, die Seite prüft die neue Version dann selbst.`,
       updateBtn: 'Aktualisieren',
       fromTelegram: 'Aus Telegram geöffnet? Installieren und Aktualisieren klappen dort nicht (der Helfer selbst läuft dort aber). Tippe oben rechts auf ⋮ → „In Firefox öffnen“ und dort auf den Button. Oder kopiere den Link und füge ihn in Firefox ein.',
       stuck: 'Nichts passiert? Im Browser von Telegram kann Violentmonkey sein Fenster nicht zeigen. Tippe oben rechts auf ⋮ → „In Firefox öffnen“ und dort noch einmal auf den Button.',
       step: 'Schritt',
-      later: 'kommt nach dem Schritt davor',
+      later: 'erst den Schritt davor erledigen',
       noFirefox: 'Noch kein Firefox? <a href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">Aus dem Play Store holen</a>, dann hier auf „In Firefox öffnen“ tippen.',
       getVM: 'Violentmonkey hinzufügen',
       getUS: 'Userscripts aus dem App Store',
@@ -129,10 +129,10 @@
       mgrBack: 'Zurück zum Schritt davor',
       steps: {
         android: [
-          ['Firefox', 'Der Helfer läuft in Firefox (Chrome kann keine Erweiterungen). Öffne diese Seite in Firefox.'],
+          ['Firefox', 'Der Helfer läuft in Firefox (Chrome kann auf Android keine Erweiterungen). Öffne diese Seite in Firefox.'],
           ['Violentmonkey', 'In Firefox: Menü ⋮ → Erweiterungen → <a href="https://addons.mozilla.org/android/addon/violentmonkey/">Violentmonkey</a> → Hinzufügen. Ohne Violentmonkey zeigt der Installieren-Button nur Text an.'],
           ['Helfer', 'Tippe auf „Helfer installieren“ und bestätige mit „Installieren“. Komm danach in diesen Tab zurück, er prüft dann selbst, ob es geklappt hat.'],
-          ['Telegram', 'Mach Firefox zu deinem Standardbrowser (Android-Einstellungen → Apps → Standard-Apps → Browser). Dann öffnet Telegram Links in Firefox, auch im eigenen Browser von Telegram, und der Helfer läuft dort. Dann im Bot testen: /helper → 🧪 Testen.']
+          ['Telegram', 'Mach Firefox zu deinem Standardbrowser (Android-Einstellungen → Apps → Standard-Apps → Browser). Dann nutzt auch der eingebaute Browser von Telegram Firefox, und der Helfer läuft dort. Zum Schluss im Bot testen: /helper → 🧪 Testen.']
         ],
         ios: [
           ['Safari', 'Der Helfer läuft in Safari. Öffne diese Seite in Safari.'],
@@ -152,7 +152,7 @@
         desktop: 'Der Helfer ist noch nicht aktiv. Kam statt „Installieren“ nur eine Seite voller Text? Dann fehlt die Erweiterung in diesem Browser oder sie ist ausgeschaltet.'
       },
       other: 'Andere Geräte',
-      privacy: 'Deine Antworten stehen nur im Link (hinter dem #) und werden an keinen Server geschickt. Der Helfer schickt nie etwas ab.'
+      privacy: 'Deine Antworten stehen nur im Link (hinter dem #) und werden an keinen Server geschickt. Der Helfer sendet nie selbst ein Formular ab.'
     },
     en: {
       opening: 'Opening the form…',
@@ -168,31 +168,31 @@
       openForm: 'Open the form without the helper',
       yourself: 'fill in yourself',
       tipTitle: 'To make it work every time',
-      tipAndroid: 'Make Firefox your default browser (Android Settings → Apps → Default apps → Browser). Telegram then opens links in Firefox, also in its own browser, and the helper runs there. If it still doesn’t work: in Telegram, turn off Settings → Chat Settings → “In-App Browser”.',
+      tipAndroid: 'Make Firefox your default browser (Android Settings → Apps → Default apps → Browser). Telegram’s built-in browser then uses Firefox too, and the helper runs there. If it still doesn’t work: in Telegram, turn off Settings → Chat Settings → “In-App Browser”.',
       tipIOS: 'In Telegram: Settings → Data and Storage (or Chat Settings) → “Open Links in” → Safari.',
       tipOther: "Set Telegram to open links in your normal browser, not in Telegram's own browser.",
       install: 'Install the helper',
       badLink: 'This link is incomplete. Tap the button in Telegram again.',
       error: "The helper couldn't read the answers: ",
       testOk: '✅ The helper works in this browser',
-      testOkText: 'From now on, the “✍️ Fill in form” button fills in forms for you. You check them, solve the captcha and send.',
+      testOkText: 'From now on, the “✍️ Fill in form” button fills in forms for you. You check the answers, solve the captcha if there is one, and send.',
       back: 'Back to Telegram',
-      backHint: 'Nothing happens? Send the bot in Telegram: /start helper',
+      backHint: 'Nothing happens? Send the bot this message in Telegram: /start helper',
       testNo: "❌ The helper isn't active in this browser",
       testNoText: 'If you already installed it, open this page in the browser where it is installed:',
       checkAgain: 'Check again',
-      installTitle: 'RentBot form helper',
-      installIntro: 'The helper fills in application forms (degewo, Gewobag, berlinovo, Stadt und Land, WBM, HOWOGE, GESOBAU) with the answers from your profile. You check them, solve the captcha where there is one, and send yourself. Set it up once, about 2 minutes.',
+      installTitle: 'RentMeIfYouCan form helper',
+      installIntro: 'The helper fills in the application forms of every company with the answers from your application profile. You check them, solve the captcha if there is one, and send the form yourself. Set it up once, about 2 minutes.',
       installed: '✅ The helper is installed in this browser.',
       installBtn: '📲 Install the helper',
       reinstall: 'Install again',
       updateTitle: (v) => `🆕 New helper version ${v}`,
-      updateText: (old) => `You have ${old}. Tap “Update” and confirm. Then come back; the page checks it.`,
+      updateText: (old) => `You have ${old}. Tap “Update” and confirm. Then come back here; the page checks the new version by itself.`,
       updateBtn: 'Update',
       fromTelegram: 'Opened from Telegram? Installing and updating don’t work there (the helper itself does run there). Tap ⋮ at the top right → “Open in Firefox” and tap the button there. Or copy the link and paste it into Firefox.',
       stuck: 'Nothing happened? In Telegram’s browser, Violentmonkey can’t show its window. Tap ⋮ at the top right → “Open in Firefox” and tap the button again there.',
       step: 'Step',
-      later: 'comes after the step before',
+      later: 'do the step before first',
       noFirefox: 'No Firefox yet? <a href="https://play.google.com/store/apps/details?id=org.mozilla.firefox">Get it from the Play Store</a>, then tap “Open in Firefox” here.',
       getVM: 'Add Violentmonkey',
       getUS: 'Userscripts in the App Store',
@@ -200,10 +200,10 @@
       mgrBack: 'Back to the step before',
       steps: {
         android: [
-          ['Firefox', 'The helper runs in Firefox (Chrome can’t run extensions). Open this page in Firefox.'],
+          ['Firefox', 'The helper runs in Firefox (Chrome on Android can’t run extensions). Open this page in Firefox.'],
           ['Violentmonkey', 'In Firefox: menu ⋮ → Extensions → <a href="https://addons.mozilla.org/android/addon/violentmonkey/">Violentmonkey</a> → Add. Without Violentmonkey, the install button only shows text.'],
           ['Helper', 'Tap “Install the helper” and confirm with “Install”. Then come back to this tab; it checks by itself whether it worked.'],
-          ['Telegram', 'Make Firefox your default browser (Android Settings → Apps → Default apps → Browser). Telegram then opens links in Firefox, also in its own browser, and the helper runs there. Then test it in the bot: /helper → 🧪 Test.']
+          ['Telegram', 'Make Firefox your default browser (Android Settings → Apps → Default apps → Browser). Telegram’s built-in browser then uses Firefox too, and the helper runs there. Finally, test it in the bot: /helper → 🧪 Test.']
         ],
         ios: [
           ['Safari', 'The helper runs in Safari. Open this page in Safari.'],
@@ -223,7 +223,7 @@
         desktop: 'The helper isn’t active yet. Did you get a page full of text instead of “Install”? Then the extension is missing in this browser, or turned off.'
       },
       other: 'Other devices',
-      privacy: 'Your answers are only in the link (after the #) and are never sent to a server. The helper never sends anything.'
+      privacy: 'Your answers are only in the link (after the #) and are never sent to a server. The helper never submits a form itself.'
     }
   };
   let t = T[lang];

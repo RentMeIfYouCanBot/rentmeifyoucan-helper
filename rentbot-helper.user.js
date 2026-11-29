@@ -2,9 +2,9 @@
 // @name           RentBot form helper
 // @name:de        RentBot Formular-Helfer
 // @namespace      rentmeifyoucan
-// @version        1.0.8
-// @description    Fills in flat application forms with the answers from your RentBot in Telegram. You check them, solve the captcha and send.
-// @description:de Füllt Bewerbungsformulare mit den Antworten aus deinem RentBot in Telegram aus. Du prüfst, löst das Captcha und sendest.
+// @version        1.0.9
+// @description    Fills in flat application forms with the answers from the RentMeIfYouCan bot in Telegram. You check them, solve the captcha if there is one, and send.
+// @description:de Füllt Bewerbungsformulare mit den Antworten aus dem Bot RentMeIfYouCan in Telegram aus. Du prüfst, löst das Captcha, falls es eins gibt, und sendest ab.
 // @match          https://*/*rentbot-helper.html*
 // @match          https://app.wohnungshelden.de/*
 // @match          https://www.degewo.de/*
@@ -32,7 +32,7 @@
 async function main() {
   if (window.top !== window) return;
 
-  const VERSION = '1.0.8';
+  const VERSION = '1.0.9';
   const KEY = 'fill';
   const MAX_AGE = 2 * 3600e3; // stored answers are used for this long
 
@@ -201,56 +201,58 @@ async function waitFor(fn, ms) {
 
 const TEXT = {
   de: {
-    filling: '✍️ RentBot füllt das Formular aus…',
-    filled: (n, m) => `✍️ RentBot hat ${n} von ${m} Feldern ausgefüllt.`,
+    filling: '✍️ Der Helfer füllt das Formular aus…',
+    filled: (n, m) => `✍️ Der Helfer hat ${n} von ${m} Feldern ausgefüllt.`,
     yourself: 'Bitte selbst ausfüllen:',
     missed: 'Nicht gefunden, bitte von Hand:',
     then: 'Prüfe die Angaben, löse das Captcha und sende ab.',
     thenNoCaptcha: 'Prüfe die Angaben und sende ab.',
     captcha: 'Zum Captcha',
     close: 'Schließen',
+    chip: '✍️ Helfer',
     update: (v) => `🆕 Es gibt eine neue Helfer-Version (${v}). Tippe auf „Aktualisieren“ und bestätige, deine Eingaben hier bleiben.`,
     updateBtn: 'Aktualisieren',
     updateAndroid: (v) =>
-      `🆕 Es gibt eine neue Helfer-Version (${v}). Zum Aktualisieren erst oben rechts ⋮ → „In Firefox öffnen“ (im Browser von Telegram geht es nicht), dann dort auf „Aktualisieren“. RentBot füllt das Formular in Firefox neu aus.`,
-    none: 'RentBot hat hier kein Formular gefunden. Ist das Angebot noch offen?',
-    noAnswers: 'RentBot: keine Antworten für dieses Formular',
-    noAnswersHint: 'Öffne Formulare über ✍️ Formular ausfüllen im Bot, dann füllt der Helfer sie aus.',
-    other: 'RentBot: die Antworten gehören zu einem anderen Formular',
-    otherHint: 'Tippe im Bot noch einmal auf ✍️ für dieses Angebot.',
+      `🆕 Es gibt eine neue Helfer-Version (${v}). Zum Aktualisieren erst oben rechts ⋮ → „In Firefox öffnen“ (im Browser von Telegram geht es nicht), dann dort auf „Aktualisieren“. Der Helfer füllt das Formular in Firefox dann neu aus.`,
+    none: 'Der Helfer hat hier kein Formular gefunden. Ist das Angebot noch offen?',
+    noAnswers: '✍️ Keine Antworten für dieses Formular',
+    noAnswersHint: 'Öffne Formulare im Bot über ✍️ Formular ausfüllen, dann füllt der Helfer sie aus.',
+    other: '✍️ Diese Antworten gehören zu einem anderen Formular',
+    otherHint: 'Tippe im Bot unter diesem Angebot noch einmal auf ✍️ Formular ausfüllen.',
     forPage: 'Antworten für:',
     thisPage: 'Diese Seite:',
-    immomio: '✍️ RentBot: Bewerbung über Immomio',
+    immomio: '✍️ Bewerbung über Immomio',
     immomioHint:
-      'Tippe unten auf „Jetzt bewerben“. Mit Immomio-Konto bewirbst du dich damit. Ohne Konto öffnet sich die Registrierung: RentBot trägt Name und E-Mail ein, du wählst nur ein Passwort.',
+      'Tippe unten auf „Jetzt bewerben“. Mit Immomio-Konto startest du damit die Bewerbung. Ohne Konto öffnet sich die Registrierung: Der Helfer trägt Name und E-Mail ein, du wählst nur ein Passwort.',
     toApply: 'Zu „Jetzt bewerben“',
-    immomioDone: 'Wähle ein Passwort und registriere dich, dann geht es mit der Bewerbung weiter. Schon ein Konto? Melde dich dort stattdessen an.',
+    immomioDone: 'Wähle ein Passwort und registriere dich, danach geht es mit der Bewerbung weiter. Schon ein Konto? Melde dich dort stattdessen an.',
   },
   en: {
-    filling: '✍️ RentBot is filling in the form…',
-    filled: (n, m) => `✍️ RentBot filled in ${n} of ${m} fields.`,
+    filling: '✍️ The helper is filling in the form…',
+    filled: (n, m) => `✍️ The helper filled in ${n} of ${m} fields.`,
     yourself: 'Please fill in yourself:',
     missed: 'Not found, please fill in by hand:',
-    then: 'Check the answers, solve the captcha and send.',
-    thenNoCaptcha: 'Check the answers and send.',
+    then: 'Check the answers, solve the captcha and send the form.',
+    thenNoCaptcha: 'Check the answers and send the form.',
     captcha: 'Go to captcha',
     close: 'Close',
+    chip: '✍️ Helper',
     update: (v) => `🆕 There is a new helper version (${v}). Tap “Update” and confirm; what you entered here stays.`,
     updateBtn: 'Update',
     updateAndroid: (v) =>
-      `🆕 There is a new helper version (${v}). To update, first tap ⋮ at the top right → “Open in Firefox” (it doesn’t work in Telegram’s browser), then “Update” there. RentBot fills in the form again in Firefox.`,
-    none: "RentBot didn't find the form here. Is the offer still open?",
-    noAnswers: 'RentBot: no answers for this form',
-    noAnswersHint: 'Open forms with ✍️ Fill in form in the bot, then the helper fills them in.',
-    other: 'RentBot: the answers are for another form',
-    otherHint: 'Tap ✍️ for this offer in the bot again.',
+      `🆕 There is a new helper version (${v}). To update, first tap ⋮ at the top right → “Open in Firefox” (it doesn’t work in Telegram’s browser), then “Update” there. The helper then fills in the form again in Firefox.`,
+    none: "The helper didn't find a form here. Is the offer still open?",
+    noAnswers: '✍️ No answers for this form',
+    noAnswersHint: 'Open forms with ✍️ Fill in form in the bot; the helper then fills them in.',
+    other: '✍️ These answers are for another form',
+    otherHint: 'In the bot, tap ✍️ Fill in form under this offer again.',
     forPage: 'Answers for:',
     thisPage: 'This page:',
-    immomio: '✍️ RentBot: applying via Immomio',
+    immomio: '✍️ Applying via Immomio',
     immomioHint:
-      "Tap “Jetzt bewerben” below. With an Immomio account, that applies. Without one, the sign-up opens: RentBot fills in your name and email, you only choose a password.",
-    toApply: 'To “Jetzt bewerben”',
-    immomioDone: 'Choose a password and sign up, then the application goes on. Already have an account? Log in there instead.',
+      "Tap “Jetzt bewerben” below. With an Immomio account, that starts your application. Without one, the sign-up opens: the helper fills in your name and email, you only choose a password.",
+    toApply: 'Go to “Jetzt bewerben”',
+    immomioDone: 'Choose a password and sign up, then you continue with the application. Already have an account? Log in there instead.',
   },
 };
 
@@ -631,7 +633,7 @@ class Filler {
     this.root.innerHTML = `<style>
       button{font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:10px 14px;border-radius:999px;
              border:0;background:#1f2a24;color:#f3f6f4;box-shadow:0 4px 14px rgba(0,0,0,.35);min-height:40px}
-    </style><button>✍️ RentBot</button>`;
+    </style><button>${this.t.chip}</button>`;
     this.root.querySelector('button').addEventListener('click', () => this.badge(...this.last));
   }
 }

@@ -1,7 +1,7 @@
-# RentBot form helper
+# RentMeIfYouCan form helper
 
 A userscript that fills in flat application forms with the answers from the
-RentBot Telegram bot. You check them, solve the captcha and send yourself;
+RentMeIfYouCan Telegram bot. You check them, solve the captcha (if there is one) and send yourself;
 the script never submits anything.
 
 - `rentbot-helper.html`: install steps (`#install`), self-test (`#test`) and
