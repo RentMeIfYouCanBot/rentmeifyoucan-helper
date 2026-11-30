@@ -2,7 +2,7 @@
 // @name           RentBot form helper
 // @name:de        RentBot Formular-Helfer
 // @namespace      rentmeifyoucan
-// @version        1.0.10
+// @version        1.0.11
 // @description    Fills in flat application forms with the answers from the RentMeIfYouCan bot in Telegram. You check them, solve the captcha if there is one, and send.
 // @description:de Füllt Bewerbungsformulare mit den Antworten aus dem Bot RentMeIfYouCan in Telegram aus. Du prüfst, löst das Captcha, falls es eins gibt, und sendest ab.
 // @match          https://*/*rentbot-helper.html*
@@ -14,6 +14,8 @@
 // @match          https://www.vonovia.de/*
 // @match          https://www.deutsche-wohnen.com/*
 // @match          https://www.grandcityproperty.de/*
+// @match          https://www.covivio.immo/*
+// @match          https://adler-ag.everreal.co/*
 // @grant          GM.getValue
 // @grant          GM.setValue
 // @grant          GM.deleteValue
@@ -35,7 +37,7 @@
 async function main() {
   if (window.top !== window) return;
 
-  const VERSION = '1.0.10';
+  const VERSION = '1.0.11';
   const KEY = 'fill';
   const MAX_AGE = 2 * 3600e3; // stored answers are used for this long
 
@@ -118,7 +120,8 @@ async function main() {
   // formKey identifies a form page: host and path (the query and the
   // fragment can differ, e.g. an anchor to the form). HOWOGE has one page
   // for all offers: there the offer id counts too. Immomio adds the
-  // language to the path (/apply/… → /de/apply/…).
+  // language to the path (/apply/… → /de/apply/…). EverReal (Adler) sends
+  // the application link on to its sign-in: one form for both.
   function formKey(u) {
     try {
       const x = new URL(u);
@@ -127,6 +130,7 @@ async function main() {
         path = decodeURIComponent(path);
       } catch (e) {}
       if (x.host === 'tenant.immomio.com') path = path.replace(/^\/[a-z]{2}(?=\/)/, '');
+      if (/\.everreal\.co$/.test(x.host) && /^\/(candidates\/public\/apply\/|candidates\/home|accounts\/login)/.test(path)) return x.host + '/apply';
       const obid = x.searchParams.get('tx_howrealestate_visitform[obid]');
       return x.host + path.replace(/\/+$/, '') + (obid ? '?obid=' + obid : '');
     } catch (e) {
@@ -229,6 +233,7 @@ const TEXT = {
       'Tippe unten auf „Jetzt bewerben“. Mit Immomio-Konto startest du damit die Bewerbung. Ohne Konto öffnet sich die Registrierung: Der Helfer trägt Name und E-Mail ein, du wählst nur ein Passwort.',
     toApply: 'Zu „Jetzt bewerben“',
     immomioDone: 'Wähle ein Passwort und registriere dich, danach geht es mit der Bewerbung weiter. Schon ein Konto? Melde dich dort stattdessen an.',
+    everreal: 'Tippe auf „Weiter mit E-Mail“. EverReal schickt dir einen Link per E-Mail: Öffne ihn, dann sendest du dort deine Anfrage.',
   },
   en: {
     filling: '✍️ The helper is filling in the form…',
@@ -256,6 +261,7 @@ const TEXT = {
       "Tap “Jetzt bewerben” below. With an Immomio account, that starts your application. Without one, the sign-up opens: the helper fills in your name and email, you only choose a password.",
     toApply: 'Go to “Jetzt bewerben”',
     immomioDone: 'Choose a password and sign up, then you continue with the application. Already have an account? Log in there instead.',
+    everreal: 'Tap “Continue with email”. EverReal sends you a link by email: open it, then you send your inquiry there.',
   },
 };
 
@@ -337,7 +343,7 @@ class Filler {
   locate(a) {
     let els = a.key ? this.byKey(a.key) : [];
     if (!els.length) els = this.byLabel(a.label);
-    els = els.filter((e) => shown(e.type === 'radio' || e.type === 'checkbox' ? labelOf(e) : slimOf(e) || e));
+    els = els.filter((e) => shown(e.type === 'radio' || e.type === 'checkbox' ? labelOf(e) : standIn(e) || e));
     if (els.length && els[0].type === 'radio' && els[0].name) {
       const group = [...document.getElementsByName(els[0].name)].filter((e) => e.type === 'radio');
       if (group.length) return group;
@@ -393,6 +399,7 @@ class Filler {
     const el = els[0];
     if (el.type === 'radio') return this.setRadio(a, els);
     if (el.type === 'checkbox') return this.setCheckbox(a, el);
+    if (el.tagName === 'SELECT' && dynamicOf(el)) return this.setDynamic(a, el, dynamicOf(el));
     if (el.tagName === 'SELECT') return this.setSelect(a, el);
     const dd = el.closest('ng-select, .ng-select, nz-select, .ant-select');
     if (dd) return this.setDropdown(a, dd);
@@ -444,6 +451,22 @@ class Filler {
       await waitFor(() => el.checked === on, 400);
     }
     return el.checked === on;
+  }
+
+  // setDynamic picks an option of Covivio's dropdown over a hidden select
+  // (it doesn't follow the select's value): open it, click the option.
+  async setDynamic(a, el, box) {
+    const want = norm(a.value);
+    const opts = [...box.querySelectorAll('.dynamic-select__options button[data-value]')];
+    const o = (a.raw && opts.find((o) => o.dataset.value === a.raw)) || opts.find((o) => norm(o.textContent) === want);
+    if (!o) return false;
+    if (el.value === o.dataset.value) return true;
+    const current = box.querySelector('.dynamic-select__current');
+    if (current) current.click();
+    await wait(150);
+    o.click();
+    await waitFor(() => el.value === o.dataset.value, 600);
+    return el.value === o.dataset.value;
   }
 
   setSelect(a, el) {
@@ -511,14 +534,20 @@ class Filler {
 
   // openForm shows a form that waits behind a button, once: the contact
   // overlay of Vonovia and Deutsche Wohnen (their script adds it after
-  // loading the questions) and GCP's contact dialog.
+  // loading the questions), GCP's contact dialog and Covivio's form. A
+  // click before the page's script is ready does nothing, so it clicks
+  // again while the form stays hidden (every 1.5 s, at most 5 times).
   openForm() {
-    if (this.opened) return false;
-    for (const [button, form] of OPENERS) {
-      if (!document.querySelector(form)) continue;
+    for (const [button, sel] of OPENERS) {
+      const form = document.querySelector(sel);
+      if (!form) continue;
+      if (shown(form)) return false;
       const b = [...document.querySelectorAll(button)].find(shown);
       if (!b) continue;
-      this.opened = true;
+      const now = Date.now();
+      if ((this.clicks || 0) >= 5 || now - (this.clicked || 0) < 1500) return false;
+      this.clicks = (this.clicks || 0) + 1;
+      this.clicked = now;
       b.click();
       return true;
     }
@@ -527,7 +556,7 @@ class Filler {
 
   mark(el, how) {
     const box =
-      slimOf(el) ||
+      standIn(el) ||
       el.closest('ng-select, .ng-select, nz-select, .ant-select, nz-radio-group, .ant-radio-group, [role=radiogroup], .ant-checkbox-wrapper') ||
       (el.type === 'radio' || el.type === 'checkbox' ? labelOf(el) : el);
     box.style.outline = `2px solid ${how === 'ok' ? '#2e9d5b' : '#e08a00'}`;
@@ -562,6 +591,12 @@ class Filler {
     }
     if (yourself.length) lines.push(t.yourself, ...yourself.map((s) => '• ' + clip(s)));
     if (missed.length) lines.push(t.missed, ...missed.map((s) => '• ' + clip(s)));
+    if (/\.everreal\.co$/.test(location.host) && location.pathname.startsWith('/accounts/')) {
+      // EverReal's sign-in (Adler): only the email; the link it sends
+      // leads on to the inquiry.
+      this.badge(t.filled(done.length, want.length), [...lines, t.everreal]);
+      return;
+    }
     if (location.host === 'tenant.immomio.com') {
       // The sign-up: the captcha was on "Jetzt bewerben". The box is
       // shrunk after a moment, out of the way of the password field.
@@ -663,7 +698,21 @@ class Filler {
 const OPENERS = [
   ['.open-contact-overlay', '.overlay-contact-form form'], // Vonovia, Deutsche Wohnen
   ['#callContactFlatForm', '#contactFlatForm'], // Grand City Property
+  ['button.button--primary[data-red-contact-form]', '#gform_7'], // Covivio
 ];
+
+// standIn is what shows a hidden select instead (null if nothing does).
+function standIn(el) {
+  return slimOf(el) || dynamicOf(el);
+}
+
+// dynamicOf is Covivio's dropdown over a hidden select (Gravity Forms),
+// or null.
+function dynamicOf(el) {
+  if (!el || el.tagName !== 'SELECT' || !el.id) return null;
+  const b = document.getElementById(el.id + 'DynamicSelect');
+  return (b && b.closest('.dynamic-select')) || null;
+}
 
 // slimOf is the SlimSelect box that shows a hidden select (Vonovia's
 // income questions); it follows the select's value. Deutsche Wohnen sets
