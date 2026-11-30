@@ -2,7 +2,7 @@
 // @name           RentBot form helper
 // @name:de        RentBot Formular-Helfer
 // @namespace      rentmeifyoucan
-// @version        1.0.9
+// @version        1.0.10
 // @description    Fills in flat application forms with the answers from the RentMeIfYouCan bot in Telegram. You check them, solve the captcha if there is one, and send.
 // @description:de Füllt Bewerbungsformulare mit den Antworten aus dem Bot RentMeIfYouCan in Telegram aus. Du prüfst, löst das Captcha, falls es eins gibt, und sendest ab.
 // @match          https://*/*rentbot-helper.html*
@@ -11,6 +11,9 @@
 // @match          https://www.wbm.de/*
 // @match          https://www.howoge.de/*
 // @match          https://tenant.immomio.com/*
+// @match          https://www.vonovia.de/*
+// @match          https://www.deutsche-wohnen.com/*
+// @match          https://www.grandcityproperty.de/*
 // @grant          GM.getValue
 // @grant          GM.setValue
 // @grant          GM.deleteValue
@@ -32,7 +35,7 @@
 async function main() {
   if (window.top !== window) return;
 
-  const VERSION = '1.0.9';
+  const VERSION = '1.0.10';
   const KEY = 'fill';
   const MAX_AGE = 2 * 3600e3; // stored answers are used for this long
 
@@ -289,6 +292,7 @@ class Filler {
         return;
       }
       let progress = false;
+      if (!seen && this.openForm()) await wait(500);
       for (const a of this.answers) {
         if (a.done) continue;
         const els = this.locate(a);
@@ -333,7 +337,7 @@ class Filler {
   locate(a) {
     let els = a.key ? this.byKey(a.key) : [];
     if (!els.length) els = this.byLabel(a.label);
-    els = els.filter((e) => shown(e.type === 'radio' || e.type === 'checkbox' ? labelOf(e) : e));
+    els = els.filter((e) => shown(e.type === 'radio' || e.type === 'checkbox' ? labelOf(e) : slimOf(e) || e));
     if (els.length && els[0].type === 'radio' && els[0].name) {
       const group = [...document.getElementsByName(els[0].name)].filter((e) => e.type === 'radio');
       if (group.length) return group;
@@ -505,8 +509,25 @@ class Filler {
     return !!(await waitFor(() => !step.classList.contains('show'), 1500));
   }
 
+  // openForm shows a form that waits behind a button, once: the contact
+  // overlay of Vonovia and Deutsche Wohnen (their script adds it after
+  // loading the questions) and GCP's contact dialog.
+  openForm() {
+    if (this.opened) return false;
+    for (const [button, form] of OPENERS) {
+      if (!document.querySelector(form)) continue;
+      const b = [...document.querySelectorAll(button)].find(shown);
+      if (!b) continue;
+      this.opened = true;
+      b.click();
+      return true;
+    }
+    return false;
+  }
+
   mark(el, how) {
     const box =
+      slimOf(el) ||
       el.closest('ng-select, .ng-select, nz-select, .ant-select, nz-radio-group, .ant-radio-group, [role=radiogroup], .ant-checkbox-wrapper') ||
       (el.type === 'radio' || el.type === 'checkbox' ? labelOf(el) : el);
     box.style.outline = `2px solid ${how === 'ok' ? '#2e9d5b' : '#e08a00'}`;
@@ -636,6 +657,23 @@ class Filler {
     </style><button>${this.t.chip}</button>`;
     this.root.querySelector('button').addEventListener('click', () => this.badge(...this.last));
   }
+}
+
+// OPENERS: [the button that shows a form, the form it shows].
+const OPENERS = [
+  ['.open-contact-overlay', '.overlay-contact-form form'], // Vonovia, Deutsche Wohnen
+  ['#callContactFlatForm', '#contactFlatForm'], // Grand City Property
+];
+
+// slimOf is the SlimSelect box that shows a hidden select (Vonovia's
+// income questions); it follows the select's value. Deutsche Wohnen sets
+// SlimSelect up twice, leaving a hidden box next to the shown one (and
+// data-id naming the hidden one): the shown box beside the select counts.
+// null if none.
+function slimOf(el) {
+  if (!el || el.tagName !== 'SELECT' || !el.parentElement) return null;
+  const boxes = [...el.parentElement.querySelectorAll(':scope > .ss-main')];
+  return boxes.find(shown) || boxes[0] || null;
 }
 
 // labelOf is what shows a radio button or checkbox: its label (around it
