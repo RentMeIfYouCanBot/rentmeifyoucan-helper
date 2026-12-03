@@ -1,16 +1,9 @@
-# RentMeIfYouCan form helper
+# Moved
 
-A userscript that fills in flat application forms with the answers from the
-RentMeIfYouCan Telegram bot. You check them, solve the captcha (if there is one) and send yourself;
-the script never submits anything.
+RentMeIfYouCan is now **Capture the Flat**. The form helper and the postcode
+map moved to https://capturetheflat.de/rentbot-helper.html; this site only
+forwards there.
 
-- `rentbot-helper.html`: install steps (`#install`), self-test (`#test`) and
-  the hand-over page for fill links (`#f=…`, answers only in the URL fragment).
-- `rentbot-helper.user.js`: the userscript (Violentmonkey / Tampermonkey,
-  Userscripts on iOS).
-- `plz-map.html`, `plz-berlin.json`: the postcode map picker (Mini App).
-
-Source of truth: `helper/` in the bot's repository; copy changes here and
-bump the version in three places: `@version` and `VERSION` in the script,
-and `<meta name="rentbot-helper-version">` in the page. The page tells older
-scripts that an update is out (on the form page and on `#install`/`#test`).
+`rentbot-helper.user.js` stays here so that copies installed from this site
+find their next update: from this version on, the script updates from
+https://capturetheflat.de/rentbot-helper.user.js.

@@ -2,9 +2,9 @@
 // @name           RentBot form helper
 // @name:de        RentBot Formular-Helfer
 // @namespace      rentmeifyoucan
-// @version        1.0.11
-// @description    Fills in flat application forms with the answers from the RentMeIfYouCan bot in Telegram. You check them, solve the captcha if there is one, and send.
-// @description:de Füllt Bewerbungsformulare mit den Antworten aus dem Bot RentMeIfYouCan in Telegram aus. Du prüfst, löst das Captcha, falls es eins gibt, und sendest ab.
+// @version        1.0.14
+// @description    Fills in flat application forms with the answers from the Capture the Flat bot in Telegram. You check them, solve the captcha if there is one, and send.
+// @description:de Füllt Bewerbungsformulare mit den Antworten aus dem Bot Capture the Flat in Telegram aus. Du prüfst, löst das Captcha, falls es eins gibt, und sendest ab.
 // @match          https://*/*rentbot-helper.html*
 // @match          https://app.wohnungshelden.de/*
 // @match          https://www.degewo.de/*
@@ -24,6 +24,8 @@
 // @grant          GM_deleteValue
 // @run-at         document-start
 // @noframes
+// @updateURL      https://capturetheflat.de/rentbot-helper.user.js
+// @downloadURL    https://capturetheflat.de/rentbot-helper.user.js
 // ==/UserScript==
 
 // How it works: the bot's "✍️ Fill in form" button opens rentbot-helper.html
@@ -37,7 +39,12 @@
 async function main() {
   if (window.top !== window) return;
 
-  const VERSION = '1.0.11';
+  const VERSION = '1.0.14';
+  // The browser extension is built from this file (extension/build.mjs),
+  // which sets KIND to 'extension'. The extension marks pages with its own
+  // attribute and never offers script updates: its store updates it.
+  const KIND = 'userscript';
+  const MARK = KIND === 'extension' ? 'data-rentbot-ext' : 'data-rentbot-helper';
   const KEY = 'fill';
   const MAX_AGE = 2 * 3600e3; // stored answers are used for this long
 
@@ -51,7 +58,7 @@ async function main() {
   // ---------- the helper page: take the answers, open the form ----------
 
   if (/rentbot-helper\.html$/i.test(location.pathname)) {
-    mark('data-rentbot-helper', VERSION);
+    mark(MARK, VERSION);
     const m = /[#&]f=([\w-]+)/.exec(location.hash);
     if (!m) return;
     try {
@@ -60,7 +67,7 @@ async function main() {
       // The page names the newest script version; the form page offers the
       // update if this one is older.
       const latest = await latestVersion();
-      const update = newer(latest, VERSION) ? { v: latest, url: new URL('rentbot-helper.user.js', location.href).href } : null;
+      const update = KIND === 'userscript' && newer(latest, VERSION) ? { v: latest, url: new URL('rentbot-helper.user.js', location.href).href } : null;
       await store.set(KEY, JSON.stringify({ p, at: Date.now(), update }));
       location.replace(p.u);
     } catch (e) {
@@ -80,6 +87,7 @@ async function main() {
   const fresh = rec && rec.p && Date.now() - rec.at <= MAX_AGE;
   if (rec && !fresh) await store.del(KEY);
   if (fresh && formKey(rec.p.u) === formKey(location.href)) {
+    if (!(await claim())) return;
     await domReady();
     const filler = new Filler(rec.p);
     filler.update = rec.update;
@@ -93,7 +101,7 @@ async function main() {
   const formPage =
     /^\/public\/listings\/.+\/application/.test(location.pathname) ||
     document.querySelector('form[id^="form_apartment_inquiry"], form.powermail_form, form#show-visit-form');
-  if (!formPage) return;
+  if (!formPage || !(await claim())) return;
   const lang = fresh ? rec.p.l : (navigator.language || '').slice(0, 2);
   const f = new Filler({ l: lang, a: [] });
   if (rec) f.update = rec.update;
@@ -101,6 +109,19 @@ async function main() {
   else f.badge(f.t.noAnswers, [f.t.noAnswersHint]);
 
   // ---------- helpers ----------
+
+  // claim makes sure only one helper works on a page when both the
+  // extension and the userscript are installed: the first to get here
+  // marks the page, the other leaves it alone. At document-start the page
+  // may have no <html> element yet: wait for it. Checking and marking happen
+  // in one go, so the two can't both get through.
+  async function claim() {
+    while (!document.documentElement) await sleep(0);
+    const el = document.documentElement;
+    if (el.hasAttribute('data-rentbot-filler')) return false;
+    el.setAttribute('data-rentbot-filler', KIND);
+    return true;
+  }
 
   // mark tells the helper page that the script runs (at document-start the
   // page's <html> element may not exist yet).
@@ -689,8 +710,11 @@ class Filler {
     this.root.innerHTML = `<style>
       button{font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:10px 14px;border-radius:999px;
              border:0;background:#1f2a24;color:#f3f6f4;box-shadow:0 4px 14px rgba(0,0,0,.35);min-height:40px}
-    </style><button>${this.t.chip}</button>`;
-    this.root.querySelector('button').addEventListener('click', () => this.badge(...this.last));
+    </style>`;
+    const b = document.createElement('button');
+    b.textContent = this.t.chip;
+    b.addEventListener('click', () => this.badge(...this.last));
+    this.root.appendChild(b);
   }
 }
 
